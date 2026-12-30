@@ -1,0 +1,36 @@
+const API_BASE = "https://api.themoviedb.org/3";
+const IMG = "https://image.tmdb.org/t/p/w500";
+const state = { view:"home", genre:"all", results:[], watchlist:JSON.parse(localStorage.getItem("mo-watchlist")||"[]"), query:"" };
+const $ = (s)=>document.querySelector(s);
+const grid=$("#poster-grid"), statusBox=$("#status"), title=$("#page-title");
+const token=()=>localStorage.getItem("mo-tmdb-token")||"";
+const esc=(s="")=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function year(item){const d=item.release_date||item.first_air_date||"";return d?d.slice(0,4):"Year unknown"}
+function typeName(item){return item.media_type==="tv"||item.first_air_date?"Series":"Movie"}
+function poster(item){return item.poster_path?IMG+item.poster_path:""}
+function setStatus(msg){statusBox.textContent=msg;statusBox.classList.remove("hidden")}
+function card(item){const name=item.title||item.name||"Untitled";return `<article class="poster-card" data-id="${item.id}" data-type="${item.media_type|| (item.first_air_date?"tv":"movie")}"><img class="poster-image" src="${poster(item)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div class="poster-title">${esc(name)}</div><div class="poster-meta">${year(item)} · ★ ${Number(item.vote_average||0).toFixed(1)}</div></article>`}
+async function api(path){const t=token();if(!t)throw new Error("Add your TMDB API Read Access Token in Settings to load live titles.");const res=await fetch(API_BASE+path,{headers:{Authorization:"Bearer "+t,Accept:"application/json"}});if(!res.ok)throw new Error("TMDB request failed ("+res.status+"). Check your API token in Settings.");return res.json()}
+function render(items){state.results=items||[];grid.innerHTML=state.results.length?state.results.map(card).join(""):'<div class="empty-state">No titles found. Try another search.</div>';statusBox.classList.add("hidden")}
+async function loadHome(){title.textContent="Trending now";$("#result-note").textContent="MOVIES & SERIES";try{const d=await api("/trending/all/week?language=en-US");render(d.results.filter(x=>x.media_type!=="person").slice(0,20))}catch(e){setStatus(e.message)}}
+async function loadCategory(type){title.textContent=type==="movie"?"Popular movies":type==="tv"?"Popular series":"Trending now";try{const d=await api(type==="all"?"/trending/all/week":"/"+type+"/popular");render((d.results||[]).map(x=>({...x,media_type:type==="all"?x.media_type:type})).slice(0,24))}catch(e){setStatus(e.message)}}
+async function loadGenre(g){state.genre=g;if(g==="all")return loadHome();if(g==="movie"||g==="tv")return loadCategory(g);title.textContent=g==="korean"?"Korean titles":"Anime & animation";try{let path=g==="korean"?"/discover/tv?with_original_language=ko&sort_by=popularity.desc":"/discover/tv?with_genres=16&sort_by=popularity.desc";const d=await api(path);render((d.results||[]).map(x=>({...x,media_type:"tv"})).slice(0,24))}catch(e){setStatus(e.message)}}
+async function search(q){state.query=q;title.textContent="Search results";if(!q.trim()){return loadHome()}try{const d=await api("/search/multi?query="+encodeURIComponent(q)+"&include_adult=false");render((d.results||[]).filter(x=>x.media_type!=="person").slice(0,30))}catch(e){setStatus(e.message)}}
+function showWatchlist(){title.textContent="My List";$("#result-note").textContent="SAVED TITLES";if(!state.watchlist.length){grid.innerHTML='<div class="empty-state">Your list is empty. Open a title and tap “Add to My List”.</div>';statusBox.classList.add("hidden");return}render(state.watchlist)}
+async function openDetail(id,type){try{const d=await api("/"+type+"/"+id+"?language=en-US");const credits=await api("/"+type+"/"+id+"/credits");const name=d.title||d.name;const saved=state.watchlist.some(x=>x.id===id&&x.media_type===type);const cast=(credits.cast||[]).slice(0,4).map(x=>x.name).join(", ");$("#detail-content").innerHTML=`<div class="detail-layout"><img src="${poster({...d,media_type:type})}" alt=""><div><p class="detail-tag">${type.toUpperCase()} · ${year(d)}</p><h2>${esc(name)}</h2><p class="muted small">★ ${Number(d.vote_average||0).toFixed(1)} / 10 · ${esc(d.original_language||"")}</p><p class="muted">${esc(d.overview||"No synopsis available.")}</p><p class="muted small"><b>Cast:</b> ${esc(cast||"Not available")}</p><div class="detail-actions"><button class="primary-button" id="availability">Find where to watch ↗</button><button class="secondary-button" id="save-title">${saved?"✓ In My List":"＋ Add to My List"}</button></div><p class="muted small">Streaming availability varies by country. This link searches legitimate provider listings; it does not host video.</p></div></div>`;$("#availability").onclick=()=>window.open("https://www.justwatch.com/ph/search?q="+encodeURIComponent(name),"_blank","noopener");$("#save-title").onclick=()=>toggleSaved({...d,media_type:type});$("#detail-dialog").showModal()}catch(e){setStatus(e.message)}}
+function toggleSaved(item){const i=state.watchlist.findIndex(x=>x.id===item.id&&x.media_type===item.media_type);if(i>=0)state.watchlist.splice(i,1);else state.watchlist.unshift(item);localStorage.setItem("mo-watchlist",JSON.stringify(state.watchlist));if($("#detail-dialog").open)$("#save-title").textContent=i>=0?"＋ Add to My List":"✓ In My List";if(state.view==="watchlist")showWatchlist()}
+function setView(v){state.view=v;document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===v));$("#search-panel").classList.add("hidden");if(v==="watchlist")showWatchlist();else if(v==="movies")loadCategory("movie");else if(v==="tv")loadCategory("tv");else loadHome();window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
+$("#poster-grid").addEventListener("click",e=>{const c=e.target.closest(".poster-card");if(c)openDetail(Number(c.dataset.id),c.dataset.type)});
+$("#genre-chips").addEventListener("click",e=>{const b=e.target.closest("[data-genre]");if(!b)return;document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active",x===b));loadGenre(b.dataset.genre)});
+$("#search-toggle").onclick=()=>{$("#search-panel").classList.toggle("hidden");$("#search-input").focus()};
+$("#search-input").addEventListener("keydown",e=>{if(e.key==="Enter")search(e.target.value)});
+$("#search-clear").onclick=()=>{$("#search-input").value="";loadHome()};
+$("#settings-toggle").onclick=()=>{$("#tmdb-key").value=token();$("#settings-dialog").showModal()};
+$("#save-key").onclick=()=>{const v=$("#tmdb-key").value.trim();if(v)localStorage.setItem("mo-tmdb-token",v);else localStorage.removeItem("mo-tmdb-token");$("#settings-dialog").close();loadHome()};
+$("#explore-button").onclick=()=>$("#main-content").scrollIntoView({behavior:"smooth"});
+$("#hero-list-button").onclick=()=>setView("watchlist");
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+document.querySelectorAll("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+loadHome();
