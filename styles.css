@@ -16,3 +16,5 @@
 .episode-row b{font-size:13px}
 .episode-row p{margin:5px 0 0}
 @media(max-width:480px){.episode-row{grid-template-columns:88px 1fr;gap:10px}.episode-row b{font-size:12px}}
+
+.player-dialog{background:#101722;color:white;border:1px solid var(--line);border-radius:16px;width:min(900px,calc(100% - 24px));padding:22px;max-height:92vh}.player-dialog::backdrop{background:rgba(0,0,0,.88);backdrop-filter:blur(5px)}.player-dialog h2{font:800 22px Manrope;margin:8px 48px 18px 0}.player-dialog video{display:block;width:100%;max-height:70vh;background:#000;border-radius:10px}.episode-play{margin-top:8px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#202a36;color:var(--accent);font-weight:700;font-size:11px}
