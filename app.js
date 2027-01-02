@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s),grid=$("#poster-grid"),statusBox=$("#status
 const token=()=>localStorage.getItem("mo-tmdb-token")||"";
 const esc=(s="")=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const year=x=>{const d=x.release_date||x.first_air_date||"";return d?d.slice(0,4):"Year unknown"};
-const poster=x=>x.poster_path?IMG+x.poster_path:"";
+const poster=x=>x.poster_path?(String(x.poster_path).startsWith("http")?x.poster_path:IMG+x.poster_path):"";
 function setStatus(m){statusBox.textContent=m;statusBox.classList.remove("hidden")}
 async function api(path){const t=token();if(!t)throw Error("Add your TMDB API Read Access Token in Settings to load titles.");const r=await fetch(API_BASE+path,{headers:{Authorization:"Bearer "+t,Accept:"application/json"}});if(!r.ok)throw Error("TMDB request failed ("+r.status+"). Check your token.");return r.json()}
 function card(x){const n=x.title||x.name||"Untitled",type=x.media_type||(x.first_air_date?"tv":"movie");return `<article class="poster-card" data-id="${x.id}" data-type="${type}"><img class="poster-image" src="${poster(x)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div class="poster-title">${esc(n)}</div><div class="poster-meta">${year(x)} · ★ ${Number(x.vote_average||0).toFixed(1)}</div></article>`}
