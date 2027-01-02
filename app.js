@@ -13,7 +13,7 @@ function card(x){const n=x.title||x.name||"Untitled",type=x.media_type||(x.first
 function render(items){state.results=items||[];grid.innerHTML=state.results.length?state.results.map(card).join(""):'<div class="empty-state">No titles found. Try another search.</div>';statusBox.classList.add("hidden")}
 async function loadHome(){title.textContent="Trending now";$("#result-note").textContent="MOVIES & SERIES";try{const d=await api("/trending/all/week?language=en-US");render((d.results||[]).filter(x=>x.media_type!=="person").slice(0,24))}catch(e){setStatus(e.message)}}
 async function loadCategory(type){title.textContent=type==="movie"?"Popular movies":"Popular series";try{const d=await api("/"+type+"/popular");render((d.results||[]).map(x=>({...x,media_type:type})).slice(0,24))}catch(e){setStatus(e.message)}}
-async function loadGenre(g){state.genre=g;if(g==="all")return renderContinue();loadHome();if(g==="movie"||g==="tv")return loadCategory(g);title.textContent=g==="korean"?"Korean dramas & series":"Anime & animation";try{const path=g==="korean"?"/discover/tv?with_original_language=ko&sort_by=popularity.desc":"/discover/tv?with_genres=16&sort_by=popularity.desc";const d=await api(path);render((d.results||[]).map(x=>({...x,media_type:"tv"})).slice(0,24))}catch(e){setStatus(e.message)}}
+async function loadGenre(g){state.genre=g;if(g==="all")return loadHome();if(g==="movie"||g==="tv")return loadCategory(g);title.textContent=g==="korean"?"Korean dramas & series":"Anime & animation";try{const path=g==="korean"?"/discover/tv?with_original_language=ko&sort_by=popularity.desc":"/discover/tv?with_genres=16&sort_by=popularity.desc";const d=await api(path);render((d.results||[]).map(x=>({...x,media_type:"tv"})).slice(0,24))}catch(e){setStatus(e.message)}}
 async function search(q){state.query=q;title.textContent="Search results";if(!q.trim())return loadHome();try{const d=await api("/search/multi?query="+encodeURIComponent(q)+"&include_adult=false");render((d.results||[]).filter(x=>x.media_type!=="person").slice(0,30))}catch(e){setStatus(e.message)}}
 function renderContinue(){
  const section=$("#continue-section"),box=$("#continue-grid");if(!section||!box)return;
@@ -51,4 +51,4 @@ $("#hero-list-button").onclick=()=>setView("watchlist");
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 document.querySelectorAll("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
-loadHome();
+renderContinue();loadHome();
