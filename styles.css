@@ -21,3 +21,6 @@
 
 /* Continue Watching progress */
 .progress-track{height:4px;background:#28303b;border-radius:8px;overflow:hidden;margin-top:9px}.progress-track span{display:block;height:100%;background:var(--accent);border-radius:8px}.continue-card .poster-image{aspect-ratio:16/9}
+
+/* Open Cinema */
+#open-cinema-note{margin:-4px 0 16px;padding:12px 14px;border-left:2px solid var(--accent);background:rgba(183,243,107,.045);border-radius:0 8px 8px 0}.archive-card .poster-image{aspect-ratio:2/3;background:linear-gradient(135deg,#28352a,#111722)}
